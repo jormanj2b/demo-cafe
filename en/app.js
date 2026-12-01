@@ -77,11 +77,12 @@
   function slug(s) { return s.toLowerCase().normalize('NFD').replace(/[^a-z]/g, ''); }
 
   // Table from the QR code (?table=7). Only 1 to 20 is accepted.
-  var qs = new URLSearchParams(location.search), mesaParam = parseInt(qs.get('table') || qs.get('mesa'), 10);
+  var qs = new URLSearchParams(location.search), rawTable = qs.get('table') || qs.get('mesa'), mesaParam = /^(?:[1-9]|1[0-9]|20)$/.test(rawTable || '') ? Number(rawTable) : null;
   var mesa = mesaParam >= 1 && mesaParam <= 20 ? mesaParam : null;
   if (mesa) { var pill = $('table-pill'); pill.textContent = 'Table ' + mesa; pill.hidden = false; $('mesa').value = String(mesa); }
 
-  var filters = { diet: {}, hide: {} };
+  if (mesa) { document.body.classList.add('table-mode'); var welcome = $('table-welcome'); if(welcome){welcome.hidden=false;welcome.textContent='Table '+mesa+' · Choose your items and prepare your order here.';} var lang=document.querySelector('.lang-switch');if(lang){var other=new URL(lang.href,location.href);other.searchParams.set('mesa',String(mesa));lang.href=other.href;} var logo=document.querySelector('.logo'); if(logo){var home=new URL(logo.href,location.href);home.searchParams.set('table',String(mesa));logo.href=home.href;} }
+  var filters = { diet: {}, hide: {}, query: '' };
   var cart = {};
   var byId = {};
   MENU.forEach(function (c) { c.items.forEach(function (i) { byId[i.id] = i; }); });
@@ -106,12 +107,15 @@
   });
 
   function visible(i) {
+    if (filters.query && (i.n+' '+i.t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().indexOf(filters.query)<0) return false;
     for (var d in filters.diet) if (filters.diet[d] && i.d.indexOf(d) < 0) return false;
     for (var h in filters.hide) if (filters.hide[h] && i.a.indexOf(h) >= 0) return false;
     return true;
   }
 
   var list = $('menu-list');
+  var search = $('menu-search'); if(search) search.addEventListener('input',function(){filters.query=search.value.trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();render();});
+  var clear=$('clear-filters');if(clear) clear.addEventListener('click',function(){filters={diet:{},hide:{},query:''};if(search)search.value='';document.querySelectorAll('.chip').forEach(function(b){b.setAttribute('aria-pressed','false');});grid.querySelectorAll('input').forEach(function(x){x.checked=false;});render();});
   function render() {
     list.textContent = '';
     var shown = 0, total = 0;
@@ -122,22 +126,22 @@
       var ul = el('ul', { class: 'items' });
       items.forEach(function (i) {
         var algs = el('ul', { class: 'algs', 'aria-label': i.a.length ? 'Allergens: ' + i.a.map(function (k) { return A[k]; }).join(', ') : 'No declared allergens' });
-        i.a.forEach(function (k) { algs.appendChild(el('li', { class: 'alg alg-' + k, title: A[k], text: abbr(k) })); });
+        i.a.forEach(function (k) { algs.appendChild(el('li', { class: 'alg alg-' + k, title: A[k], text: A[k] })); });
         var tags = i.d.map(function (d) { return { veg: 'Vegetarian', vegan: 'Vegan', sg: 'Gluten-free' }[d]; }).filter(Boolean);
         var qty = cart[i.id] || 0;
         var qtyEl = el('span', { class: 'qty', 'aria-live': 'polite', text: qty ? '×' + qty : '' });
         var add = el('button', { type: 'button', class: 'add', 'aria-label': 'Add ' + i.n + ' to your order' }, [el('span', { 'aria-hidden': 'true', text: '+' })]);
         add.addEventListener('click', function () { cart[i.id] = (cart[i.id] || 0) + 1; qtyEl.textContent = '×' + cart[i.id]; updateBar(); });
         var kids = [];
-        if (photoSrc(i)) kids.push(el('img', { class: 'thumb', src: photoSrc(i), width: '400', height: i.img === 'hero' ? '225' : '400', alt: '', loading: 'lazy' }));
+        var src=photoSrc(i);if(src){var photo=el('img',{class:'thumb',src:src,width:'400',height:i.img==='hero'?'225':'400',alt:i.n,loading:'lazy',decoding:'async'});if(!src.startsWith('data:')){photo.setAttribute('srcset',src+' 400w, '+src.replace('-400.webp','-800.webp')+' 800w');photo.setAttribute('sizes','(min-width:1050px) 25vw, (min-width:680px) 42vw, 34vw');}kids.push(photo);}
         kids.push(el('div', { class: 'item-body' }, [
           el('div', { class: 'item-top' }, [el('h4', { text: i.n }), el('span', { class: 'price', text: eur(i.p) })]),
           el('p', { class: 'desc', text: i.t }),
           tags.length ? el('p', { class: 'tags', text: tags.join(' · ') }) : null,
           algs
         ]));
-        kids.push(el('div', { class: 'item-act' }, [qtyEl, add]));
-        ul.appendChild(el('li', { class: 'item' + (i.photo || i.img ? ' has-img' : '') }, kids));
+        var minus=el('button',{type:'button',class:'remove-item','aria-label':'Remove one '+i.n,text:'−'});minus.hidden=!qty;minus.addEventListener('click',function(){cart[i.id]=Math.max(0,(cart[i.id]||0)-1);qtyEl.textContent=cart[i.id]?'×'+cart[i.id]:'';minus.hidden=!cart[i.id];updateBar();});add.addEventListener('click',function(){minus.hidden=false;});kids.push(el('div',{class:'item-act'},[minus,qtyEl,add]));
+        ul.appendChild(el('li', { class: 'item' + (src ? ' has-img' : '') }, kids));
       });
       sec.appendChild(ul); list.appendChild(sec);
     });
@@ -166,7 +170,7 @@
       ul.appendChild(el('li', null, [el('span', { class: 'ln', text: l.i.n }), el('span', { class: 'qctl' }, [minus, el('span', { text: String(l.q), 'aria-live': 'polite' }), plus]), el('span', { class: 'lp', text: eur(l.i.p * l.q) })]));
     });
     $('sheet-total').textContent = eur(sum());
-    if (!lines().length) sheet.close();
+    if (!lines().length && sheet.open) sheet.close();
   }
   function changed() { updateBar(); renderLines(); render(); }
   $('open-order').addEventListener('click', function () { renderLines(); sheet.showModal(); });

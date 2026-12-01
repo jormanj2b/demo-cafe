@@ -21,41 +21,23 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/fraunces-normal-600.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="fonts.css">
-<link rel="stylesheet" href="styles.css?v=2">
+<link rel="stylesheet" href="styles.css?v=2"><link rel="stylesheet" href="cafe.css?v=3">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"CafeOrCoffeeShop","name":"Café Almendro","description":"Desayunos, brunch y café de especialidad en Sevilla. Negocio ficticio de demostración.","url":"https://jormanbravo.com/demo-cafe/","image":"https://jormanbravo.com/demo-cafe/img/og.jpg","servesCuisine":["Desayunos","Brunch","Café de especialidad"],"priceRange":"2 € – 11 €","acceptsReservations":"False","hasMenu":"https://jormanbravo.com/demo-cafe/#carta","address":{"@type":"PostalAddress","streetAddress":"Calle de ejemplo, 00","addressLocality":"Sevilla","postalCode":"41004","addressCountry":"ES"},"openingHoursSpecification":[{"@type":"OpeningHoursSpecification","dayOfWeek":["Monday","Tuesday","Wednesday","Thursday","Friday"],"opens":"08:00","closes":"16:00"},{"@type":"OpeningHoursSpecification","dayOfWeek":["Saturday","Sunday"],"opens":"09:00","closes":"15:00"}]}
 </script>
 <script src="cookies.js?v=1" defer data-key="demo-cafe" data-owner="Café Almendro" data-accent="#A9472A"></script>
 </head>
-<body data-reveal=".qr-inner, .legend-note">
+<body class="cafe-site">
 <a class="skip" href="#carta">Saltar a la carta</a>
 <div class="demo-bar">Demo de portafolio: negocio ficticio. Hecho por <a href="https://jormanbravo.com/">Jorman Bravo · Desarrollo web</a> <a class="lang-switch" href="en/" hreflang="en" lang="en">English</a></div>
-<header class="top">
-  <a class="logo" href="./" aria-label="Café Almendro, inicio">
-    <svg class="logo-leaf" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3c7 5 9 12 6 18-2 4-6 7-6 7s-4-3-6-7C7 15 9 8 16 3z" fill="#A9472A"/><path d="M16 9v18" stroke="#F6EFE3" stroke-width="1.6"/></svg>
-    Café Almendro
-  </a>
-  <p class="table-pill" id="table-pill" hidden></p>
-</header>
+<header class="top"><a class="logo" href="./" aria-label="Café Almendro, inicio"><svg viewBox="0 0 48 48" class="logo-leaf" aria-hidden="true"><circle cx="24" cy="24" r="23" fill="#243b35"/><path d="M24 7C35 14 38 23 31 33L24 41 17 33C10 23 13 14 24 7Z" fill="#eec97d"/><path d="M24 13v25M24 22l7-6M24 29l-7-6" stroke="#243b35" stroke-width="1.5" fill="none"/></svg><span>Café Almendro<small>CAFÉ · BRUNCH · SEVILLA</small></span></a><nav class="top-links" aria-label="Navegación"><a href="#carta">La carta</a><a href="#about">El café</a><a href="panel/">Gestión demo</a></nav><p class="table-pill" id="table-pill" hidden></p></header>
 
 <main>
-<section class="intro">
-  <div class="intro-text">
-    <p class="eyebrow">Alameda de Hércules · Sevilla</p>
-    <h1>Pide desde la mesa o para llevar, <em>sin hacer cola</em>.</h1>
-    <p>Desayunos con pan de masa madre de un obrador del barrio y café tostado en Sevilla, a dos calles de la Alameda. Abrimos todos los días.</p>
-    <p class="hours"><span>Lun–Vie 8:00–16:00</span><span>Sáb–Dom 9:00–15:00</span></p>
-    <a class="btn btn-go" href="#carta">Ver la carta y pedir <span aria-hidden="true">↓</span></a>
-  </div>
-  <figure class="intro-fig">
-    <img class="intro-img" src="img/hero-800.webp" srcset="img/hero-400.webp 400w, img/hero-800.webp 800w, img/hero-1600.webp 1600w" sizes="(min-width: 900px) 50vw, 100vw" width="1600" height="900" alt="Tostada con tomate y aceite y un café con leche en vaso sobre mesa de mármol" fetchpriority="high">
-    <figcaption class="badge" aria-hidden="true"><svg viewBox="0 0 120 120"><defs><path id="bc" d="M60 60m-44 0a44 44 0 1 1 88 0a44 44 0 1 1-88 0"/></defs><text><textPath href="#bc">masa madre · tueste en Sevilla · </textPath></text></svg><span>Desde<br>2017</span></figcaption>
-  </figure>
-</section>
+<section class="intro"><div class="intro-text"><p class="eyebrow">ALAMEDA DE HÉRCULES · SEVILLA</p><h1>Buenos días.<br> <em>Buen café.</em></h1><p class="intro-copy">Masa madre, café de especialidad y desayunos que invitan a quedarse un rato más.</p><p class="table-welcome" id="table-welcome" hidden></p><p class="hours"><span>Lun–Vie 8:00–16:00</span><span>Sáb–Dom 9:00–15:00</span></p><a class="btn btn-go" href="#carta">Explorar la carta <span aria-hidden="true">↘</span></a></div><figure class="intro-fig"><img class="intro-img" src="img/hero-800.webp" srcset="img/hero-400.webp 400w, img/hero-800.webp 800w, img/hero-1600.webp 1600w" sizes="(min-width:900px) 56vw, 100vw" width="1600" height="900" alt="Tostada de tomate y café con leche bajo luz natural" fetchpriority="high"><figcaption class="photo-caption"><span>UN CLÁSICO DE LA CASA</span><span>Tostada & café</span></figcaption></figure></section><div class="cafe-strip" aria-label="Especialidades"><span>CAFÉ DE ESPECIALIDAD</span><span>PAN DE MASA MADRE</span><span>BRUNCH SIN PRISAS</span></div>
 
 <section id="carta" class="menu" aria-labelledby="carta-title">
   <div class="menu-head">
-    <h2 id="carta-title">Carta</h2>
+    <div class="menu-title-row"><div><p class="eyebrow">HECHO PARA DISFRUTAR</p><h2 id="carta-title">La carta.</h2></div><p>Elige algo que te apetezca.</p></div><div class="menu-search"><label for="menu-search">Buscar en la carta</label><input id="menu-search" type="search" maxlength="80" autocomplete="off" placeholder="Café, tostada, brunch…"><button type="button" id="clear-filters" class="clear-filters">Limpiar filtros</button></div>
     <nav class="cats" id="cats" aria-label="Categorías de la carta"></nav>
     <div class="filters">
       <div class="chips" role="group" aria-label="Preferencias">
@@ -64,7 +46,7 @@
         <button type="button" class="chip" aria-pressed="false" data-diet="sg">Sin gluten</button>
       </div>
       <details class="allergen-filter">
-        <summary>Ocultar platos con… <span id="alg-count"></span></summary>
+        <summary>Alérgenos <span id="alg-count"></span> <span aria-hidden="true">⌄</span></summary>
         <div class="alg-grid" id="alg-grid"></div>
       </details>
     </div>
@@ -74,12 +56,12 @@
   <p class="legend-note">Alérgenos según el Reglamento (UE) 1169/2011. Si tienes una alergia grave, díselo a quien te atienda: en cocina compartimos superficies.</p>
 </section>
 
-<section class="qr-band">
+<section class="cafe-story" id="about"><div class="story-collage"><img src="img/flatwhite-800.webp" width="800" height="800" loading="lazy" alt="Flat white servido en taza"><img src="img/croissant-800.webp" width="800" height="800" loading="lazy" alt="Croissant de mantequilla"></div><div class="story-copy"><p class="eyebrow">NUESTRO RITUAL</p><h2>El placer de las<br> pequeñas cosas.</h2><p>Una buena taza de café, un desayuno recién preparado y tiempo para disfrutarlo. Esa es la idea detrás de Almendro.</p><a href="#carta" class="story-link">Volver a la carta ↗</a></div></section><section class="qr-band">
   <div class="qr-inner">
     <img src="img/qr-mesa-7.svg" width="160" height="160" alt="Código QR de ejemplo que abre la carta en la mesa 7">
     <div>
       <h2>Un QR en cada mesa</h2>
-      <p>El cliente escanea, ve la carta en su idioma de siempre y pide sin esperar. El pedido llega con el número de mesa.</p>
+      <p>El cliente escanea, ve la carta en su idioma de siempre y pide sin esperar. El borrador de WhatsApp incluye el número de mesa; esta demo no envía pedidos a una cocina.</p>
       <div class="qr-actions"><a class="btn btn-line" href="qr.html">Ver los QR imprimibles</a><a class="btn btn-line" href="panel/">Abrir el panel del café</a></div>
     </div>
   </div>
@@ -120,7 +102,7 @@
     </div>
     <p class="total-line"><span>Total</span><strong id="sheet-total"></strong></p>
     <button class="btn btn-block" type="button" id="send">Enviar pedido por WhatsApp</button>
-    <p class="fine">Demo: WhatsApp se abre con el pedido escrito para que elijas a quién enviarlo. En el sitio real va directo al número del café.</p>
+    <p class="fine">Demostración: WhatsApp se abre con un borrador para que elijas el destinatario. No se envía automáticamente ni llega a una cocina real.</p>
   </form>
 </dialog>
 
@@ -130,8 +112,8 @@
 </footer>
 <script src="menu.js" defer></script>
 <script src="store.js" defer></script>
-<script src="app.js" defer></script>
-<script src="reveal.js" defer></script>
+<script src="app.js?v=3" defer></script>
+
 <script data-goatcounter="https://jormanj2b.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>
