@@ -1,96 +1,77 @@
 <!doctype html>
 <html lang="es">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Panel de Café Almendro · Demo de panel de administración</title>
-<meta name="description" content="Demo de panel para que un café cambie su carta, precios, horario y fotos sin depender del programador. Datos de ejemplo, se guardan solo en tu navegador.">
-<meta name="robots" content="noindex">
-<link rel="canonical" href="https://jormanbravo.com/demo-cafe/panel/">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob: https://jormanj2b.goatcounter.com; style-src 'self'; script-src 'self' https://gc.zgo.at; font-src 'self'; connect-src 'self' https://jormanj2b.goatcounter.com; object-src 'none'; base-uri 'self'; form-action 'self'">
-<meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="theme-color" content="#2B1D16">
-<link rel="icon" href="../favicon.svg" type="image/svg+xml">
-<link rel="preload" href="../fonts/fraunces-normal-600.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="../fonts/karla-normal-var.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../fonts.css">
-<link rel="stylesheet" href="panel.css?v=4">
-<script src="../cookies.js?v=1" defer data-key="demo-cafe" data-owner="Café Almendro" data-accent="#A9472A"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Panel de gestión · Almond Tree Café</title>
+  <meta name="description" content="Gestiona los pedidos de mesa, la preparación y la carta de Almond Tree Café.">
+  <meta name="robots" content="noindex">
+  <link rel="canonical" href="https://jormanbravo.com/demo-cafe/panel/">
+  <meta name="theme-color" content="#243629">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob: https://jormanj2b.goatcounter.com; style-src 'self'; script-src 'self' https://gc.zgo.at; connect-src 'self' https://jormanj2b.goatcounter.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../botanical.css">
+  <link rel="stylesheet" href="panel.css?v=5">
+  <link rel="stylesheet" href="../cookies.css?v=1">
+  <script src="../locale.js" defer></script>
+  <script src="../menu.js?v=2" defer></script>
+  <script src="../legacy-menu.js" defer></script>
+  <script src="../store.js?v=2" defer></script>
+  <script src="panel.js?v=5" defer></script>
+  <script src="../cookies.js?v=2" defer data-key="demo-cafe" data-owner="Almond Tree Café" data-bilingual></script>
 </head>
 <body data-panel>
-<a class="skip" href="#main">Saltar al contenido</a>
-<div class="demo-bar"><strong>Panel de demostración:</strong> sin usuarios ni contraseñas reales. Los cambios se guardan solo en este navegador. Hecho por <a href="https://jormanbravo.com/">Jorman Bravo · Desarrollo web</a> <a class="lang-switch" href="../en/panel/" hreflang="en" lang="en">English</a></div>
-<div class="app">
-  <aside class="side">
-    <a class="brand" href="../">
-      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3c7 5 9 12 6 18-2 4-6 7-6 7s-4-3-6-7C7 15 9 8 16 3z" fill="#E08A6A"/><path d="M16 9v18" stroke="#2B1D16" stroke-width="1.6"/></svg>
-      <span>Café Almendro<small>Panel</small></span>
-    </a>
-    <nav class="side-nav" aria-label="Secciones del panel">
-      <a href="#resumen" aria-current="true">Resumen</a>
-      <a href="#carta">Carta y precios</a>
-      <a href="#horario">Horario y avisos</a>
-    </nav>
-    <div class="who"><span class="avatar" aria-hidden="true">LG</span><span>Lucía G.<small>Encargada · usuario de ejemplo</small></span></div>
-  </aside>
-  <main id="main" class="main">
-    <header class="head">
-      <div><p class="eyebrow">Martes · turno de mañana</p><h1>Buenos días, Lucía</h1></div>
-      <div class="head-actions">
-        <span class="state" id="state">Sin cambios</span>
-        <a class="btn btn-ghost" href="../" id="preview">Ver la carta</a>
-        <button class="btn" type="button" id="save">Guardar cambios</button>
+  <a class="skip" href="#workspace" data-copy="skipPanel"></a>
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="workspace" id="workspace" tabindex="-1">
+    <header class="panel-header" id="panel-header"></header>
+    <main>
+      <div class="panel-intro">
+        <div><p class="eyebrow" data-copy="service"></p><h1 data-copy="panel"></h1><p class="dim" id="service-date"></p></div>
+        <p class="panel-demo pill"><span class="status-dot" aria-hidden="true"></span><span data-copy="demoLocal"></span></p>
       </div>
-    </header>
-
-    <section id="resumen" class="block" aria-labelledby="h-res">
-      <h2 id="h-res" class="sr">Resumen</h2>
-      <ul class="kpis">
-        <li><span>Platos en carta</span><b id="k-items">0</b><small id="k-off"></small></li>
-        <li><span>Categorías</span><b id="k-cats">0</b></li>
-        <li><span>Precio medio</span><b id="k-avg">0</b></li>
-        <li><span>Con foto</span><b id="k-img">0</b></li>
-      </ul>
-      <p class="sample">Pedidos de hoy (datos de ejemplo): <b>23 pedidos</b> desde el QR · mesa más activa: <b>7</b> · plato más pedido: <b>Tostada con tomate</b></p>
-    </section>
-
-    <section id="carta" class="block" aria-labelledby="h-carta">
-      <div class="block-head">
-        <h2 id="h-carta">Carta y precios</h2>
-        <label class="search"><span class="sr">Buscar plato</span><input id="q" type="search" placeholder="Buscar plato…" autocomplete="off"></label>
-      </div>
-      <div id="cats"></div>
-      <form class="add-form" id="add-form" novalidate>
-        <h3>Añadir plato</h3>
-        <div class="add-grid">
-          <div class="f"><label for="n-name">Nombre</label><input id="n-name" maxlength="40" required></div>
-          <div class="f"><label for="n-price">Precio (€)</label><input id="n-price" inputmode="decimal" maxlength="6" required></div>
-          <div class="f"><label for="n-cat">Categoría</label><select id="n-cat"></select></div>
-          <div class="f f-wide"><label for="n-desc">Descripción</label><input id="n-desc" maxlength="90"></div>
+      <section class="stats" id="stats" data-label="service"></section>
+      <section class="panel-section" id="orders" aria-labelledby="orders-title">
+        <div class="section-head">
+          <div><h2 id="orders-title" data-copy="tableOrders"></h2><p class="dim" data-copy="tableIntro"></p></div>
+          <button type="button" class="button" id="orders-qr"><span data-copy="generateQr"></span></button>
         </div>
-        <p class="error" id="n-err" hidden></p>
-        <button class="btn" type="submit">Añadir a la carta</button>
-      </form>
-    </section>
-
-    <section id="horario" class="block" aria-labelledby="h-hor">
-      <h2 id="h-hor">Horario y avisos</h2>
-      <div class="hours-grid" id="hours"></div>
-      <div class="f f-note"><label for="note">Aviso en la portada <span class="opt">(opcional)</span></label><input id="note" maxlength="80" placeholder="Por ejemplo: «Hoy cerramos a las 14:00 por inventario»"></div>
-      <p class="hint">El aviso aparece encima del título de la carta hasta que lo borres.</p>
-    </section>
-
-    <section class="block danger">
-      <h2>Restablecer la demo</h2>
-      <p>Vuelve a la carta, los precios y el horario de ejemplo. Borra lo guardado en este navegador.</p>
-      <button class="btn btn-line" type="button" id="reset">Restablecer datos de ejemplo</button>
-    </section>
-  </main>
-</div>
-<p class="toast" id="toast" role="status" hidden></p>
-<script src="../menu.js" defer></script>
-<script src="../store.js" defer></script>
-<script src="panel.js" defer></script>
-<script data-goatcounter="https://jormanj2b.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+        <div class="table-grid" id="table-grid"></div>
+        <div class="order-details" id="order-details"></div>
+      </section>
+      <section class="panel-section" id="catalog" aria-labelledby="catalog-title" hidden>
+        <div class="section-head">
+          <div><h2 id="catalog-title" data-copy="catalog"></h2><p class="dim" data-copy="catalogIntro"></p></div>
+          <button type="button" class="button" id="new-product" data-copy="newProduct"></button>
+        </div>
+        <div class="catalog-filters">
+          <label class="field"><span data-copy="search"></span><input id="catalog-search" type="search" data-placeholder="searchPlaceholder"></label>
+          <label class="field"><span data-copy="category"></span><select id="catalog-category"></select></label>
+          <label class="field"><span data-copy="allergenFilter"></span><select id="catalog-allergen"></select></label>
+        </div>
+        <div id="catalog-list"></div>
+      </section>
+      <section class="panel-section" id="qr" aria-labelledby="qr-title" hidden>
+        <div class="section-head">
+          <div><h2 id="qr-title" data-copy="tablesQr"></h2><p class="dim" data-copy="qrIntro"></p></div>
+          <a id="print-qr" class="button button-outline" data-copy="printQr" target="_blank" rel="noopener"></a>
+        </div>
+        <div class="qr-grid" id="qr-grid"></div>
+      </section>
+      <section class="panel-section" id="settings" aria-labelledby="settings-title" hidden>
+        <div class="section-head"><div><h2 id="settings-title" data-copy="settings"></h2><p class="dim" data-copy="settingsIntro"></p></div></div>
+        <form id="settings-form" class="settings-form" novalidate></form>
+      </section>
+    </main>
+    <footer class="panel-footer">
+      <span data-copy="portDemo"></span>
+      <button type="button" class="panel-cookie" data-cookie-prefs data-copy="cookiePrefs"></button>
+      <a id="panel-privacy" data-copy="privacy"></a>
+    </footer>
+  </div>
+  <dialog id="qr-dialog" class="dialog qr-dialog" aria-labelledby="qr-dialog-title"></dialog>
+  <dialog id="edit-dialog" class="dialog edit-dialog" aria-labelledby="edit-title"></dialog>
+  <p class="panel-toast" id="toast" role="status" hidden></p>
+  <script data-goatcounter="https://jormanj2b.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body>
 </html>

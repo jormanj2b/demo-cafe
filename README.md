@@ -1,31 +1,15 @@
-# Café Almendro · demo de portafolio
+# Almond Tree Café · demo de portafolio
 
-Carta digital con QR por mesa, filtros de dieta y alérgenos (UE 1169/2011) y pedido por WhatsApp.
+Carta digital bilingüe para una cafetería ficticia de Austin, Texas. Las fotografías de la demo son generadas.
 
-**Sitio en vivo:** https://jormanbravo.com/demo-cafe/
+- [Carta y pedidos](https://jormanbravo.com/demo-cafe/)
+- [Carta de la mesa 7](https://jormanbravo.com/demo-cafe/?mesa=7)
+- [Panel de gestión](https://jormanbravo.com/demo-cafe/panel/)
 
-Café Almendro es un negocio **ficticio**. Este repositorio es una pieza de portafolio de **Jorman Bravo · Desarrollo web** ([portafolio](https://jormanbravo.com/)), no el sitio de una empresa real. Las direcciones, personas, precios y testimonios son de ejemplo, y las fotos están generadas para la demo.
+La carta usa la mesa 7 cuando no se indica un número. El parámetro `?mesa=0` activa los pedidos para llevar. La carta y el panel comparten el selector ES/EN y la preferencia se guarda en el navegador. Las antiguas rutas en inglés redirigen a las rutas actuales con `lang=en` y conservan los parámetros del QR.
 
-## Qué incluye
+El panel permite actualizar el catálogo en ambos idiomas, editar horarios y avisos, descargar los códigos QR y avanzar los pedidos de pendiente a servido. Los pedidos de la carta, los borradores de WhatsApp y los cambios del catálogo se guardan en el navegador y se sincronizan entre pestañas del mismo origen. WhatsApp abre un borrador con el pedido y deja que la persona elija el destinatario. La demo funciona sin servidor de pedidos ni cuentas.
 
-- HTML, CSS y JavaScript sin frameworks ni dependencias externas (carga rápida y fácil de mantener).
-- Diseño pensado primero para el celular, accesible con teclado y lector de pantalla.
-- SEO en la página: título y descripción, Open Graph, datos estructurados (JSON-LD), `sitemap.xml` y `robots.txt`.
-- Fuentes e imágenes servidas desde el propio sitio (WebP en varios tamaños), sin rastreadores.
-- Política de seguridad de contenido (CSP) y ningún dato enviado a terceros.
+El sitio usa HTML, CSS y JavaScript, con fuentes y fotografías servidas localmente. GitHub Pages publica la rama `main`.
 
-## Publicación
-
-GitHub Pages desde la rama `main`. Para un cliente real se conecta su dominio, se cambian los datos de ejemplo y se añade el número de WhatsApp o el servicio de formularios que use el negocio.
-
-© 2026 Jorman Bravo. Código de muestra para portafolio.
-
-## Panel de demostración
-
-`panel/` es un panel de administración de ejemplo: cambia nombres, precios, descripciones, fotos, disponibilidad, horario y un aviso de portada. No hay cuentas ni servidor: los cambios se guardan en `localStorage` (clave `almendro-demo-v1`) y la carta los aplica al abrirla en el mismo navegador (`store.js`). En un encargo real se conecta a una base de datos con acceso por usuario.
-
-## English version
-
-`en/` is a native English version for US clients (Almond Tree Café, Austin, TX): prices in $, 12-hour hours, FDA major allergens, English cookie notice, form messages, printable QR cards (`en/img/qr-table-N.svg`) and dashboard (`en/panel/`). It reuses the root CSS, fonts and photos. Both versions have an ES/EN switch in the top bar.
-
-**Live:** https://jormanbravo.com/demo-cafe/en/
+© 2026 Jorman Bravo. Código de muestra para el portafolio de JB Studio.

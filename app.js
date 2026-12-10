@@ -1,214 +1,292 @@
 'use strict';
-(function () {
-  var A = window.ALLERGENS, MENU = window.MENU;
-  function $(id) { return document.getElementById(id); }
-  // Validación de campos: ayuda a quien escribe y evita datos raros. La protección de verdad es que
-  // todo lo que escribe el usuario se muestra con textContent, nunca como HTML.
-  var NAME_RE = /^\p{L}(?:[\p{L}\p{M}]|['’ -](?=\p{L}))*$/u;
-  function clean(v) { return String(v || '').normalize('NFC').replace(/[\u0000-\u001F\u007F-\u009F\u200B-\u200F\u2028\u2029\uFEFF]/g, ' ').replace(/\s+/g, ' ').trim(); }
-  function cleanLong(v) { return String(v || '').normalize('NFC').replace(/[\u0000-\u0009\u000B-\u001F\u007F-\u009F\u200B-\u200F\u2028\u2029\uFEFF]/g, '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim(); }
-  function nameMsg(v, min, max, empty) {
-    if (!v) return empty;
-    if (/[^\p{L}\p{M}\d '’-]/u.test(v)) return 'Usa solo letras, espacios, apóstrofes y guiones (sin símbolos como < > / ; =).';
-    if (/\d/.test(v)) return 'El nombre no puede llevar números.';
-    if (!NAME_RE.test(v)) return 'Usa solo letras, espacios, apóstrofes y guiones.';
-    if (v.length < min) return 'Escribe al menos ' + min + ' letras.';
-    if (v.length > max) return 'Máximo ' + max + ' caracteres.';
-    return '';
+
+(() => {
+  const { t, icon, escape: html } = Cafe;
+  const $ = id => document.getElementById(id);
+  const bag = $('bag');
+  const history = $('history');
+  const table = Cafe.table;
+  const cartKey = `almond-tree-bag:${table}`;
+  const hiddenAllergens = new Set();
+  let diet = 'all';
+  let fullMenu = false;
+  let breakfast = false;
+  let catalog = CafeStore.catalog();
+  let cart = {};
+  try { cart = JSON.parse(localStorage.getItem(cartKey)) || {}; } catch { /* Start with an empty bag. */ }
+
+  const link = (href, label, extra = '') => `<a href="${href}" ${extra} data-copy="${label}"></a>`;
+  const close = () => `<button type="button" class="icon-button" data-dismiss data-label="close">${icon('close')}</button>`;
+  $('site-header').innerHTML = `
+    ${Cafe.brand('./?mesa=' + table)}
+    <nav class="header-nav" data-label="nav">
+      ${link('#carta', 'menu', 'id="nav-menu"')}
+      ${link('#carta', 'breakfast', 'id="nav-breakfast"')}
+      ${link('#historia', 'story')}
+      <button type="button" data-history data-copy="orders"></button>
+      <button type="button" id="nav-table" data-bag></button>
+    </nav>
+    <div class="header-actions">
+      <span class="table-status pill"><span class="status-dot pulse" aria-hidden="true"></span><span id="table-status"></span></span>
+      ${Cafe.language()}
+      <button type="button" class="button button-outline bag-trigger" data-bag>${icon('bag')}<span id="bag-count"></span></button>
+    </div>`;
+  $('site-footer').innerHTML = `
+    <div class="footer-grid wrap">
+      <div>${Cafe.brand('./?mesa=' + table, 'tagline')}<p class="eyebrow" data-copy="tagline"></p><p data-copy="portDemo"></p></div>
+      <div><p class="eyebrow" data-copy="visit"></p><address>1202 East 6th St<br>Austin, TX</address></div>
+      <div><p class="eyebrow" data-copy="hours"></p><div id="footer-hours"></div></div>
+      <div><p class="eyebrow" data-copy="footerExplore"></p><nav data-label="footerExplore">
+        ${link('#carta', 'menu')}${link('#historia', 'story')}<button type="button" class="footer-order" data-history data-copy="orders"></button>
+        ${link('panel/', 'panel')}
+      </nav></div>
+    </div>
+    <div class="footer-bottom wrap"><p data-copy="rights"></p><div>
+      <a id="privacy" data-copy="privacy"></a><a id="cookies" data-copy="cookiePolicy"></a>
+      <button type="button" data-cookie-prefs data-copy="cookiePrefs"></button>
+    </div></div>`;
+  $('filter-icon').innerHTML = icon('filter');
+  $('diet-filters').innerHTML = ['all', ...Cafe.diets].map(code =>
+    `<button class="filter-chip" type="button" data-diet="${code}" data-copy="${code}"></button>`).join('');
+  $('menu-allergens').innerHTML = Cafe.allergens.map(code =>
+    `<label><input type="checkbox" value="${code}"> <span data-copy="${code}"></span></label>`).join('');
+  bag.innerHTML = `
+    <div class="dialog-head"><h2 id="bag-title" data-copy="orderTitle"></h2>${close()}</div>
+    <p id="empty-bag" data-copy="emptyBag"></p>
+    <form id="bag-form" class="bag-form" novalidate>
+      <ul class="bag-lines" id="bag-lines"></ul>
+      <fieldset class="field"><legend data-copy="where"></legend><div>
+        <label><input type="radio" name="mode" value="table"${table ? ' checked' : ''}> <span data-copy="dineIn"></span></label>
+        <label><input type="radio" name="mode" value="takeout"${table ? '' : ' checked'}> <span data-copy="takeout"></span></label>
+      </div></fieldset>
+      <label class="field" id="table-field"><span data-copy="tableNumber"></span><input id="order-table" inputmode="numeric" maxlength="2" value="${table || ''}" aria-describedby="bag-error"></label>
+      <label class="field" id="pickup-field"><span data-copy="pickupName"></span><input id="pickup" maxlength="40" autocomplete="given-name" aria-describedby="bag-error"></label>
+      <label class="field"><span data-copy="note"></span><input id="order-note" maxlength="120" data-placeholder="notePlaceholder"></label>
+      <p class="bag-total"><span data-copy="total"></span><strong id="bag-total"></strong></p>
+      <p id="bag-error" role="alert" hidden></p>
+      <div class="bag-actions">
+        <button type="submit" class="button button-sage" value="qr" data-copy="sendToKitchen"></button>
+        <button type="submit" class="button" value="whatsapp">${icon('wa')}<span data-copy="orderOnWhatsApp"></span></button>
+      </div>
+      <p class="bag-demo" data-copy="orderingDemo"></p>
+    </form>
+    <button type="button" class="bag-history" data-history data-copy="checkOrder"></button>`;
+  history.innerHTML = `<div class="dialog-head"><h2 id="history-title" data-copy="historyTitle"></h2>${close()}</div><div id="history-list"></div>`;
+
+  const available = () => catalog.menu.filter(item => !item.off && item[Cafe.lang]?.[0]);
+  function itemCards() {
+    const category = $('menu-category').value;
+    const query = $('menu-search').value;
+    const active = fullMenu || breakfast || query.trim() || category !== 'all' || diet !== 'all' || hiddenAllergens.size;
+    const visible = available().filter(item =>
+      (active || item.featured) &&
+      (!breakfast || item.category === 'breakfast' || item.category === 'brunch') &&
+      (!category || category === 'all' || item.category === category) &&
+      (diet === 'all' || item.diets.includes(diet)) &&
+      !item.allergens.some(code => hiddenAllergens.has(code)) &&
+      Cafe.matches(item[Cafe.lang].join(' '), query)
+    ).sort((a, b) => (a.featured ?? 100) - (b.featured ?? 100));
+    $('menu-list').innerHTML = visible.map((item, index) => {
+      const [name, description] = item[Cafe.lang];
+      const src = CafeStore.photo(item);
+      const small = CafeStore.photo(item, './', 400);
+      const badge = item.badge ? t(item.badge) : cafeCategories[item.category][Cafe.lang];
+      const sourceSet = src && src !== small ? `srcset="${html(small)} 400w, ${html(src)} 800w" sizes="(max-width: 680px) 96vw, 33vw"` : '';
+      const photo = src ? `<div class="menu-image"><img width="800" height="500" src="${html(src)}" ${sourceSet} alt="" ${index > 2 ? 'loading="lazy"' : ''}></div>` : '';
+      const allergens = item.allergens.map(code => t(code)).join(', ');
+      return `<article class="menu-card" data-item="${html(item.id)}">
+        ${photo}<div class="menu-card-body"><span class="pill">${html(badge)}</span><h3>${html(name)}</h3>
+          <p>${html(description)}</p>
+          ${allergens ? `<p class="card-allergens">${t('contains')} · ${html(allergens)}</p>` : ''}
+          <div class="menu-card-footer"><strong>${Cafe.money(item.cents)}</strong><button type="button" class="button" data-add="${html(item.id)}">${t('add')}</button></div>
+        </div></article>`;
+    }).join('');
+    $('menu-empty').hidden = visible.length > 0;
+    $('full-menu').hidden = Boolean(breakfast || category !== 'all' || diet !== 'all' || query.trim() || hiddenAllergens.size);
+    $('full-menu').textContent = t(fullMenu ? 'featuredMenu' : 'fullMenu');
+    for (const button of $('diet-filters').children) button.setAttribute('aria-pressed', String(button.dataset.diet === diet));
   }
-  function phoneMsg(v, min, short) {
-    if (/(?!^\+)\D/.test(v)) return 'El teléfono solo lleva números (y + al inicio para el código de país).';
-    var d = v.replace(/\D/g, '');
-    if (d.length < min) return short;
-    if (d.length > 15) return 'Sobran dígitos: revisa el número.';
-    return '';
+
+  function lines() {
+    return available().filter(item => Number.isInteger(cart[item.id]) && cart[item.id] > 0).map(item => ({
+      id: item.id, quantity: cart[item.id], cents: item.cents, diets: item.diets, allergens: item.allergens, es: item.es[0], en: item.en[0],
+    }));
   }
-  function textMsg(v, max) {
-    if (/[<>]/.test(v)) return 'Sin los signos < y >, por favor.';
-    if (max && v.length > max) return 'Máximo ' + max + ' caracteres.';
-    return '';
+  function changeCart(id, by) {
+    const next = Math.min(99, Math.max(0, (cart[id] || 0) + by));
+    if (next) cart[id] = next;
+    else delete cart[id];
+    saveCart();
+    renderBag();
   }
-  function isCharMsg(m) { return /números|Usa solo|solo lleva|solo acepta|signos/.test(m); }
-  // Valida al escribir solo si hay un carácter no permitido (o si el campo ya estaba marcado), y siempre al salir del campo
-  function live(input, rule, show) {
-    input.addEventListener('input', function () { var m = rule(input.value); if (input.getAttribute('aria-invalid') === 'true' || isCharMsg(m)) show(m); });
-    input.addEventListener('blur', function () { if (input.value) show(rule(input.value)); });
+  function saveCart() {
+    try { localStorage.setItem(cartKey, JSON.stringify(cart)); } catch { /* Available for the current page. */ }
   }
-  // Filtro al escribir o pegar: quita lo que no corresponde al tipo de campo y lo avisa.
-  var FILTERS = {
-    name: [/[^\p{L}\p{M} '’-]/gu, 'Este campo solo acepta letras, espacios, apóstrofes y guiones.'],
-    digits: [/\D/g, 'Este campo solo acepta números.'],
-    phone: [/(?!^\+)\D/g, 'El teléfono solo acepta números (y + al inicio para el código de país).'],
-    user: [/[^A-Za-z0-9._-]/g, 'El usuario solo lleva letras sin acentos, números, puntos y guiones.'],
-    text: [/[<>]/g, 'Los signos < y > no están permitidos.']
-  };
-  function filter(input, kind, show) {
-    input.addEventListener('input', function () {
-      var k = typeof kind === 'function' ? kind() : kind, f = FILTERS[k];
-      if (!f) return;
-      var v = input.value, c = v.replace(f[0], '');
-      if (c === v) return;
-      var pos = Math.max(0, (input.selectionStart || c.length) - (v.length - c.length));
-      input.value = c;
-      try { input.setSelectionRange(pos, pos); } catch (e) {}
-      if (show) show(f[1]);
+  function renderBag() {
+    const items = lines();
+    const qty = items.reduce((sum, item) => sum + item.quantity, 0);
+    $('bag-count').textContent = `${t('bag')} (${qty})`;
+    $('bag-form').hidden = !qty;
+    $('empty-bag').hidden = !!qty;
+    $('bag-total').textContent = Cafe.money(CafeStore.total(items));
+    const focused = bag.contains(document.activeElement) ? document.activeElement : null;
+    const focusedItem = focused?.dataset.id;
+    const focusedDelta = focused?.dataset.delta;
+    $('bag-lines').innerHTML = items.map(line => {
+      const name = CafeStore.productName(line);
+      const dietary = line.diets.map(code => t(code)).join(' · ');
+      return `<li class="bag-line">
+        <div><strong>${html(name)}</strong><p class="dim">${Cafe.money(line.cents)}${dietary ? ' · ' + html(dietary) : ''}</p></div>
+        <div class="quantity"><button type="button" class="icon-button" data-delta="-1" data-id="${html(line.id)}" aria-label="${html(t('removeOne', name))}">−</button><span>${line.quantity}</span>
+        <button type="button" class="icon-button" data-delta="1" data-id="${html(line.id)}" aria-label="${html(t('addOne', name))}">+</button></div>
+      </li>`;
+    }).join('');
+    if (focusedItem) {
+      const replacement = [...$('bag-lines').querySelectorAll('[data-delta]')].find(button =>
+        button.dataset.id === focusedItem && button.dataset.delta === focusedDelta);
+      (replacement ?? bag.querySelector('[data-dismiss]')).focus();
+    }
+  }
+
+  const pickup = () => $('bag-form').elements.mode.value === 'takeout';
+  function syncMode() {
+    $('table-field').hidden = pickup();
+    $('pickup-field').hidden = !pickup();
+    showBagError('');
+  }
+  function showBagError(key) {
+    $('bag-error').dataset.error = key;
+    $('bag-error').hidden = !key;
+    $('bag-error').textContent = key ? t(key) : '';
+  }
+  function openBag() {
+    if (!bag.open) { renderBag(); bag.showModal(); }
+  }
+  function message(order) {
+    const items = order.lines.map(line => {
+      const dietary = line.diets.map(code => t(code));
+      if (line.allergens.length) dietary.push(`${t('contains')} ${line.allergens.map(code => t(code)).join(', ')}`);
+      return `• ${line.quantity} × ${CafeStore.productName(line)} — ${Cafe.money(line.cents * line.quantity)}${dietary.length ? ` (${dietary.join(' · ')})` : ''}`;
     });
+    const destination = order.table ? Cafe.tableLabel(order.table) : `${t('takeout')} · ${order.pickupName}`;
+    return [t('whatsappTitle'), destination, '', ...items, '', ...(order.note ? [`${t('notes')} — ${order.note}`] : []),
+      `${t('total')} — ${Cafe.money(CafeStore.total(order.lines))}`].join('\n');
   }
-  // Campos type=number: bloquea e, E, +, -, punto y coma (el navegador sí los deja escribir)
-  function digitsOnlyNumber(input) {
-    input.addEventListener('keydown', function (e) { if (['e', 'E', '+', '-', '.', ','].indexOf(e.key) > -1) e.preventDefault(); });
-    input.addEventListener('paste', function (e) { var t = (e.clipboardData || window.clipboardData).getData('text'); if (/\D/.test(t)) e.preventDefault(); });
+  let toastTimer;
+  function toast(key) {
+    $('toast').dataset.message = key;
+    $('toast').textContent = t(key);
+    $('toast').hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { $('toast').hidden = true; }, 3500);
   }
-  // Fotos: solo las de la carta o las que el panel guarda como JPEG/PNG/WebP en el navegador
-  function photoSrc(i) {
-    if (typeof i.photo === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(i.photo)) return i.photo;
-    return typeof i.img === 'string' && /^[a-z0-9-]+$/.test(i.img) ? 'img/' + i.img + '-400.webp' : '';
+  function placeOrder(channel) {
+    const items = lines();
+    if (!items.length) { openBag(); return; }
+    const number = pickup() ? 0 : Cafe.tableNumber($('order-table').value, -1);
+    const name = CafeStore.clean($('pickup').value);
+    const note = CafeStore.clean($('order-note').value);
+    if (pickup() ? !name : number < 1) {
+      openBag();
+      showBagError(pickup() ? 'invalidName' : 'invalidTable');
+      $(pickup() ? 'pickup' : 'order-table').focus();
+      return;
+    }
+    const order = { table: number, channel, pickupName: name, note, lang: Cafe.lang, lines: items };
+    try { CafeStore.addOrder(order); } catch { showBagError('changeError'); openBag(); return; }
+    if (channel === 'whatsapp') window.open('https://wa.me/?text=' + encodeURIComponent(message(order)), '_blank', 'noopener,noreferrer');
+    cart = {};
+    saveCart();
+    $('order-note').value = '';
+    renderBag();
+    if (bag.open) bag.close();
+    toast(channel === 'qr' ? 'orderPlaced' : 'orderDraft');
   }
-  function el(tag, attrs, kids) {
-    var n = document.createElement(tag);
-    if (attrs) Object.keys(attrs).forEach(function (k) {
-      if (k === 'text') n.textContent = attrs[k]; else if (k === 'class') n.className = attrs[k]; else n.setAttribute(k, attrs[k]);
-    });
-    (kids || []).forEach(function (c) { if (c) n.appendChild(c); });
-    return n;
+  function renderHistory() {
+    const orders = CafeStore.orders().filter(order => order.table === table);
+    $('history-list').innerHTML = orders.length ? orders.map(order => `
+      <article class="history-entry"><header><strong>${Cafe.tableLabel(order.table)}</strong><span class="pill">${t(order.status)}</span></header>
+        <p>${order.lines.map(line => `${line.quantity} × ${html(CafeStore.productName(line))}`).join(' · ')}</p>
+        <p class="dim">${t(order.channel === 'whatsapp' ? 'waChannel' : 'qrChannel')} · ${Cafe.money(CafeStore.total(order.lines))}</p>
+      </article>`).join('') : `<p>${t('historyEmpty')}</p>`;
   }
-  function eur(v) { return v.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €'; }
-  function slug(s) { return s.toLowerCase().normalize('NFD').replace(/[^a-z]/g, ''); }
-
-  // Mesa desde el QR (?mesa=7). Solo se aceptan números del 1 al 20.
-  var qs = new URLSearchParams(location.search), rawTable = qs.get('mesa') || qs.get('table'), mesaParam = /^(?:[1-9]|1[0-9]|20)$/.test(rawTable || '') ? Number(rawTable) : null;
-  var mesa = mesaParam >= 1 && mesaParam <= 20 ? mesaParam : null;
-  if (mesa) { var pill = $('table-pill'); pill.textContent = 'Mesa ' + mesa; pill.hidden = false; $('mesa').value = String(mesa); }
-
-  if (mesa) { document.body.classList.add('table-mode'); var welcome = $('table-welcome'); if(welcome){welcome.hidden=false;welcome.textContent='Mesa '+mesa+' · Elige tus platos y prepara tu pedido desde aquí.';} var lang=document.querySelector('.lang-switch');if(lang){var other=new URL(lang.href,location.href);other.searchParams.set('table',String(mesa));lang.href=other.href;} var logo=document.querySelector('.logo'); if(logo){var home=new URL(logo.href,location.href);home.searchParams.set('mesa',String(mesa));logo.href=home.href;} }
-  var filters = { diet: {}, hide: {}, query: '' };
-  var cart = {};
-  var byId = {};
-  MENU.forEach(function (c) { c.items.forEach(function (i) { byId[i.id] = i; }); });
-
-  // Categorías
-  var cats = $('cats');
-  MENU.forEach(function (c) { cats.appendChild(el('a', { href: '#c-' + slug(c.cat), text: c.cat })); });
-
-  // Filtro de alérgenos
-  var grid = $('alg-grid');
-  Object.keys(A).forEach(function (k) {
-    var id = 'alg-' + k;
-    var input = el('input', { type: 'checkbox', id: id, value: k });
-    grid.appendChild(el('label', { for: id, class: 'alg-opt' }, [input, el('span', { class: 'alg alg-' + k, 'aria-hidden': 'true', text: k.toUpperCase() }), el('span', { text: A[k] })]));
-    input.addEventListener('change', function () { filters.hide[k] = input.checked; render(); });
+  function localize() {
+    Cafe.render();
+    $('table-status').textContent = table ? t('ordering', table) : t('takeout');
+    $('nav-table').textContent = Cafe.tableLabel(table);
+    $('wa-float').innerHTML = `${icon('wa')}<span>WA · ${html(Cafe.tableLabel(table).toLocaleUpperCase(Cafe.lang))}</span><span class="status-dot" aria-hidden="true"></span>`;
+    $('privacy').href = Cafe.policyUrl('./', 'privacy.html', 'privacidad.html');
+    $('cookies').href = Cafe.policyUrl('./', 'cookies.html');
+    const category = $('menu-category').value || 'all';
+    $('menu-category').replaceChildren(new Option(t('categories'), 'all'), ...Object.entries(cafeCategories).map(([key, value]) => new Option(value[Cafe.lang], key)));
+    $('menu-category').value = category;
+    $('footer-hours').innerHTML = catalog.hours[Cafe.lang].map(([days, hours]) => `<p>${html(days)}: ${html(hours)}</p>`).join('');
+    $('menu-notice').textContent = catalog.note[Cafe.lang];
+    $('menu-notice').hidden = !catalog.note[Cafe.lang];
+    const bagError = $('bag-error').dataset.error;
+    if (bagError) showBagError(bagError);
+    if (!$('toast').hidden) $('toast').textContent = t($('toast').dataset.message);
+    itemCards();
+    renderBag();
+    renderHistory();
+  }
+  function resetFilters() {
+    diet = 'all';
+    breakfast = false;
+    $('menu-search').value = '';
+    $('menu-category').value = 'all';
+    hiddenAllergens.clear();
+    for (const input of $('menu-allergens').querySelectorAll('input')) input.checked = false;
+  }
+  $('nav-menu').addEventListener('click', () => { resetFilters(); fullMenu = false; itemCards(); });
+  $('nav-breakfast').addEventListener('click', () => { resetFilters(); breakfast = true; itemCards(); });
+  $('diet-filters').addEventListener('click', event => {
+    const button = event.target.closest('[data-diet]');
+    if (button) { diet = button.dataset.diet; breakfast = false; itemCards(); }
   });
-  Array.prototype.forEach.call(document.querySelectorAll('.chip'), function (b) {
-    b.addEventListener('click', function () {
-      var on = b.getAttribute('aria-pressed') !== 'true';
-      b.setAttribute('aria-pressed', String(on)); filters.diet[b.dataset.diet] = on; render();
-    });
+  $('menu-search').addEventListener('input', itemCards);
+  $('menu-category').addEventListener('change', () => { breakfast = false; itemCards(); });
+  $('menu-allergens').addEventListener('change', ({ target }) => {
+    if (target.checked) hiddenAllergens.add(target.value);
+    else hiddenAllergens.delete(target.value);
+    itemCards();
   });
-
-  function visible(i) {
-    if (filters.query && (i.n+' '+i.t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().indexOf(filters.query)<0) return false;
-    for (var d in filters.diet) if (filters.diet[d] && i.d.indexOf(d) < 0) return false;
-    for (var h in filters.hide) if (filters.hide[h] && i.a.indexOf(h) >= 0) return false;
-    return true;
-  }
-
-  var list = $('menu-list');
-  var search = $('menu-search'); if(search) search.addEventListener('input',function(){filters.query=search.value.trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();render();});
-  var clear=$('clear-filters');if(clear) clear.addEventListener('click',function(){filters={diet:{},hide:{},query:''};if(search)search.value='';document.querySelectorAll('.chip').forEach(function(b){b.setAttribute('aria-pressed','false');});grid.querySelectorAll('input').forEach(function(x){x.checked=false;});render();});
-  function render() {
-    list.textContent = '';
-    var shown = 0, total = 0;
-    MENU.forEach(function (c) {
-      var items = c.items.filter(visible); total += c.items.length; shown += items.length;
-      var sec = el('section', { class: 'cat', id: 'c-' + slug(c.cat), 'aria-labelledby': 'h-' + slug(c.cat) }, [el('h3', { id: 'h-' + slug(c.cat), text: c.cat })]);
-      if (!items.length) sec.appendChild(el('p', { class: 'empty', text: 'Nada en esta sección con los filtros elegidos.' }));
-      var ul = el('ul', { class: 'items' });
-      items.forEach(function (i) {
-        var algs = el('ul', { class: 'algs', 'aria-label': i.a.length ? 'Alérgenos: ' + i.a.map(function (k) { return A[k]; }).join(', ') : 'Sin alérgenos declarados' });
-        i.a.forEach(function (k) { algs.appendChild(el('li', { class: 'alg alg-' + k, title: A[k], text: A[k] })); });
-        var tags = i.d.map(function (d) { return { veg: 'Vegetariano', vegan: 'Vegano', sg: 'Sin gluten' }[d]; }).filter(Boolean);
-        var qty = cart[i.id] || 0;
-        var qtyEl = el('span', { class: 'qty', 'aria-live': 'polite', text: qty ? '×' + qty : '' });
-        var add = el('button', { type: 'button', class: 'add', 'aria-label': 'Añadir ' + i.n + ' al pedido' }, [el('span', { 'aria-hidden': 'true', text: '+' })]);
-        add.addEventListener('click', function () { cart[i.id] = (cart[i.id] || 0) + 1; qtyEl.textContent = '×' + cart[i.id]; updateBar(); });
-        var kids = [];
-        var src=photoSrc(i);if(src){var photo=el('img',{class:'thumb',src:src,width:'400',height:i.img==='hero'?'225':'400',alt:i.n,loading:'lazy',decoding:'async'});if(!src.startsWith('data:')){photo.setAttribute('srcset',src+' 400w, '+src.replace('-400.webp','-800.webp')+' 800w');photo.setAttribute('sizes','(min-width:1050px) 25vw, (min-width:680px) 42vw, 34vw');}kids.push(photo);}
-        kids.push(el('div', { class: 'item-body' }, [
-          el('div', { class: 'item-top' }, [el('h4', { text: i.n }), el('span', { class: 'price', text: eur(i.p) })]),
-          el('p', { class: 'desc', text: i.t }),
-          tags.length ? el('p', { class: 'tags', text: tags.join(' · ') }) : null,
-          algs
-        ]));
-        var minus=el('button',{type:'button',class:'remove-item','aria-label':'Quitar uno de '+i.n,text:'−'});minus.hidden=!qty;minus.addEventListener('click',function(){cart[i.id]=Math.max(0,(cart[i.id]||0)-1);qtyEl.textContent=cart[i.id]?'×'+cart[i.id]:'';minus.hidden=!cart[i.id];updateBar();});add.addEventListener('click',function(){minus.hidden=false;});kids.push(el('div',{class:'item-act'},[minus,qtyEl,add]));
-        ul.appendChild(el('li', { class: 'item' + (src ? ' has-img' : '') }, kids));
-      });
-      sec.appendChild(ul); list.appendChild(sec);
-    });
-    var hidden = Object.keys(filters.hide).filter(function (k) { return filters.hide[k]; }).length;
-    $('alg-count').textContent = hidden ? '(' + hidden + ')' : '';
-    $('result').textContent = shown === total ? '' : 'Mostrando ' + shown + ' de ' + total + ' platos.';
-  }
-
-  function lines() { return Object.keys(cart).filter(function (k) { return cart[k] > 0; }).map(function (k) { return { i: byId[k], q: cart[k] }; }); }
-  function sum() { return lines().reduce(function (s, l) { return s + l.i.p * l.q; }, 0); }
-  function updateBar() {
-    var n = lines().reduce(function (s, l) { return s + l.q; }, 0);
-    $('order-bar').hidden = !n;
-    $('order-count').textContent = n + (n === 1 ? ' producto' : ' productos') + ' · Ver pedido';
-    $('order-total').textContent = eur(sum());
-  }
-
-  var sheet = $('sheet');
-  function renderLines() {
-    var ul = $('lines'); ul.textContent = '';
-    lines().forEach(function (l) {
-      var minus = el('button', { type: 'button', class: 'qbtn', 'aria-label': 'Quitar uno de ' + l.i.n, text: '−' });
-      var plus = el('button', { type: 'button', class: 'qbtn', 'aria-label': 'Añadir uno de ' + l.i.n, text: '+' });
-      minus.addEventListener('click', function () { cart[l.i.id]--; changed(); });
-      plus.addEventListener('click', function () { cart[l.i.id]++; changed(); });
-      ul.appendChild(el('li', null, [el('span', { class: 'ln', text: l.i.n }), el('span', { class: 'qctl' }, [minus, el('span', { text: String(l.q), 'aria-live': 'polite' }), plus]), el('span', { class: 'lp', text: eur(l.i.p * l.q) })]));
-    });
-    $('sheet-total').textContent = eur(sum());
-    if (!lines().length && sheet.open) sheet.close();
-  }
-  function changed() { updateBar(); renderLines(); render(); }
-  $('open-order').addEventListener('click', function () { renderLines(); sheet.showModal(); });
-  sheet.addEventListener('click', function (e) { if (e.target === sheet) sheet.close(); });
-
-  Array.prototype.forEach.call(document.querySelectorAll('input[name="modo"]'), function (r) {
-    r.addEventListener('change', function () { var m = r.value === 'mesa'; $('f-mesa').hidden = !m; $('f-nombre').hidden = m; });
+  $('clear-filters').addEventListener('click', () => { resetFilters(); fullMenu = false; itemCards(); });
+  $('full-menu').addEventListener('click', () => { fullMenu = !fullMenu; itemCards(); });
+  $('story-toggle').addEventListener('click', ({ currentTarget }) => {
+    const paragraph = $('story-more');
+    paragraph.hidden = !paragraph.hidden;
+    currentTarget.setAttribute('aria-expanded', String(!paragraph.hidden));
   });
-  // Reglas del pedido: mesa solo números, nombre solo letras, nota sin < >
-  var rulesOrder = {
-    mesa: function (v) { v = clean(v); return /\D/.test(v) ? 'La mesa es un número del 1 al 20.' : (+v >= 1 && +v <= 20 ? '' : 'Indica el número de mesa (1 a 20).'); },
-    nombre: function (v) { return nameMsg(clean(v), 2, 40, 'Escribe un nombre para llamarte.'); },
-    nota: function (v) { return textMsg(clean(v), 120); }
-  };
-  $('nombre').setAttribute('pattern', "\\p{L}(?:[\\p{L}\\p{M}]|[' ’\\-](?=\\p{L}))*"); $('nombre').setAttribute('spellcheck', 'false');
-  var notaErr = el('p', { class: 'error', id: 'err-nota', hidden: '' }); $('nota').parentNode.appendChild(notaErr);
-  function showOrder(k, msg) {
-    var e = $('err-' + k); e.textContent = msg; e.hidden = !msg; e.setAttribute('aria-live', 'polite');
-    $(k).setAttribute('aria-invalid', String(!!msg)); if (msg) $(k).setAttribute('aria-describedby', 'err-' + k); else $(k).removeAttribute('aria-describedby');
-    return !msg;
-  }
-  var KIND = { mesa: 'digits', nombre: 'name', nota: 'text' };
-  Object.keys(rulesOrder).forEach(function (k) { live($(k), rulesOrder[k], function (m) { showOrder(k, m); }); filter($(k), KIND[k], function (m) { showOrder(k, m); }); });
-  $('send').addEventListener('click', function () {
-    var mode = document.querySelector('input[name="modo"]:checked').value;
-    ['mesa', 'nombre', 'nota'].forEach(function (k) { $(k).value = clean($(k).value); });
-    var m = parseInt($('mesa').value, 10), nombre = $('nombre').value;
-    var okM = mode !== 'mesa' || showOrder('mesa', rulesOrder.mesa($('mesa').value));
-    var okN = mode !== 'llevar' || showOrder('nombre', rulesOrder.nombre(nombre));
-    var okT = showOrder('nota', rulesOrder.nota($('nota').value));
-    if (!okM) { $('mesa').focus(); return; }
-    if (!okN) { $('nombre').focus(); return; }
-    if (!okT) { $('nota').focus(); return; }
-    var txt = ['Pedido Café Almendro', mode === 'mesa' ? 'Mesa ' + m : 'Para llevar: ' + nombre, ''];
-    lines().forEach(function (l) { txt.push(l.q + ' × ' + l.i.n + ' — ' + eur(l.i.p * l.q)); });
-    txt.push('', 'Total: ' + eur(sum()));
-    var nota = $('nota').value; if (nota) txt.push('Nota: ' + nota);
-    window.open('https://wa.me/?text=' + encodeURIComponent(txt.join('\n')), '_blank', 'noopener');
+  document.addEventListener('click', ({ target }) => {
+    if (target.closest('[data-bag]')) openBag();
+    if (target.closest('[data-history]')) {
+      if (bag.open) bag.close();
+      renderHistory();
+      if (!history.open) history.showModal();
+    }
+    const dismiss = target.closest('[data-dismiss]');
+    if (dismiss) dismiss.closest('dialog').close();
+    const add = target.closest('[data-add]');
+    if (add) changeCart(add.dataset.add, 1);
+    const adjust = target.closest('[data-delta]');
+    if (adjust) changeCart(adjust.dataset.id, Number(adjust.dataset.delta));
   });
-
-  render(); updateBar();
+  for (const dialog of [bag, history]) dialog.addEventListener('click', event => {
+    if (event.target === dialog) {
+      const { left, right, top, bottom } = dialog.getBoundingClientRect();
+      if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) dialog.close();
+    }
+  });
+  $('bag-form').addEventListener('change', ({ target }) => { if (target.name === 'mode') syncMode(); });
+  $('bag-form').addEventListener('submit', event => {
+    event.preventDefault();
+    placeOrder(event.submitter?.value ?? 'whatsapp');
+  });
+  $('wa-float').addEventListener('click', () => placeOrder('whatsapp'));
+  document.addEventListener('cafe:language', localize);
+  CafeStore.watch('catalog', () => { catalog = CafeStore.catalog(); localize(); });
+  CafeStore.watch('orders', renderHistory);
+  syncMode();
+  localize();
 })();

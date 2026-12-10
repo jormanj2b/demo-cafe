@@ -10,12 +10,14 @@
   var base = me ? me.src.replace(/cookies\.js(\?.*)?$/, '') : '';
   var KEY = 'ck-' + (ds.key || location.pathname.split('/')[1] || 'raiz');
   var VERSION = 1, MAX_AGE = 365 * 24 * 3600e3; // se vuelve a preguntar a los 12 meses
-  var POLICY = ds.policy || base + 'cookies.html';
+  var en = () => ds.bilingual !== undefined && document.documentElement.lang === 'en';
+  var tr = (es, english) => en() ? english : es;
+  var policyUrl = () => ds.policy || base + (en() ? 'en/' : '') + 'cookies.html';
   var OWNER = ds.owner || document.title.split(/[·|]/).pop().trim();
-  var CATS = [
-    { id: 'necesarias', name: 'Necesarias', desc: 'Hacen que el sitio funcione: guardan tu elección de cookies y, si existen, el carrito o el pedido en tu navegador. Siempre activas.', locked: true },
-    { id: 'analitica', name: 'Analítica', desc: ds.analitica || 'Medirían visitas de forma agregada para mejorar el sitio. Ahora mismo no usamos ninguna herramienta de analítica.' },
-    { id: 'marketing', name: ds.marketingName || 'Marketing', desc: ds.marketing || 'Contenido de terceros o publicidad que puede usar cookies propias. Ahora mismo no usamos ninguna.' }
+  var categories = () => [
+    { id: 'necesarias', name: tr('Necesarias', 'Essential'), desc: tr('Guardan tus preferencias, tu bolsa y tus pedidos de demostración en este navegador.', 'Store your preferences, bag, and demo orders in this browser.'), locked: true },
+    { id: 'analitica', name: tr('Analítica', 'Analytics'), desc: ds.analitica || tr('Medirían visitas de forma agregada. El contador de visitas no usa cookies.', 'These would measure visits in aggregate. The visit counter uses no cookies.') },
+    { id: 'marketing', name: ds.marketingName || 'Marketing', desc: ds.marketing || tr('Cookies de contenido externo o publicidad. Actualmente no se usan.', 'Third-party content or advertising cookies. These are currently unused.') }
   ];
   var listeners = [], banner = null, dlg = null, lastFocus = null;
   if (ds.accent) document.documentElement.style.setProperty('--ck-accent', ds.accent);
@@ -52,18 +54,18 @@
     return n;
   }
   function buttons(onConfig) {
-    var acc = h('button', { type: 'button', 'class': 'ck-btn', text: 'Aceptar todas' });
-    var rej = h('button', { type: 'button', 'class': 'ck-btn', text: 'Rechazar todas' });
+    var acc = h('button', { type: 'button', 'class': 'ck-btn', text: tr('Aceptar todas', 'Accept all') });
+    var rej = h('button', { type: 'button', 'class': 'ck-btn', text: tr('Rechazar todas', 'Reject all') });
     acc.addEventListener('click', function () { write({ analitica: true, marketing: true }); close(); });
     rej.addEventListener('click', function () { write({ analitica: false, marketing: false }); close(); });
     var kids = [acc, rej];
-    if (onConfig) { var cfg = h('button', { type: 'button', 'class': 'ck-btn', text: 'Configurar' }); cfg.addEventListener('click', onConfig); kids.push(cfg); }
+    if (onConfig) { var cfg = h('button', { type: 'button', 'class': 'ck-btn', text: tr('Configurar', 'Settings') }); cfg.addEventListener('click', onConfig); kids.push(cfg); }
     return h('div', { 'class': 'ck-actions' }, kids);
   }
   function buildBanner() {
-    var policy = h('a', { href: POLICY, text: 'política de cookies' });
-    banner = h('section', { 'class': 'ck-banner', role: 'region', 'aria-label': 'Aviso de cookies', id: 'ck-banner' }, [
-      h('p', { 'class': 'ck-text' }, [h('strong', { text: 'Cookies. ' }), OWNER + ' solo usa lo necesario para que el sitio funcione. Lo opcional (analítica y marketing) se activa únicamente si lo aceptas. Puedes cambiarlo cuando quieras. Más en la ', policy, '.']),
+    var policy = h('a', { href: policyUrl(), text: tr('política de cookies', 'cookie policy') });
+    banner = h('section', { 'class': 'ck-banner', role: 'region', 'aria-label': tr('Aviso de cookies', 'Cookie notice'), id: 'ck-banner' }, [
+      h('p', { 'class': 'ck-text' }, [h('strong', { text: 'Cookies. ' }), OWNER + tr(' solo usa lo necesario para que el sitio funcione. Lo opcional (analítica y marketing) se activa únicamente si lo aceptas. Puedes cambiarlo cuando quieras. Más en la ', ' uses essential storage to keep the site working. You can accept optional cookies and change your choices at any time. Details in our '), policy, '.']),
       buttons(function () { openConfig(); })
     ]);
     banner.hidden = true;
@@ -71,29 +73,44 @@
   }
   function buildDialog() {
     var c = read() || { analitica: false, marketing: false };
-    var title = h('h2', { id: 'ck-title', text: 'Preferencias de cookies' });
+    var title = h('h2', { id: 'ck-title', text: tr('Preferencias de cookies', 'Cookie preferences') });
     var list = h('div', { 'class': 'ck-cats' });
-    CATS.forEach(function (cat) {
+    categories().forEach(function (cat) {
       var id = 'ck-' + cat.id;
       var input = h('input', { type: 'checkbox', id: id, role: 'switch', 'aria-describedby': id + '-d' });
       input.checked = cat.locked ? true : !!c[cat.id]; if (cat.locked) input.disabled = true;
       list.appendChild(h('div', { 'class': 'ck-cat' }, [
-        h('div', { 'class': 'ck-cat-head' }, [h('label', { 'for': id, text: cat.name + (cat.locked ? ' (siempre activas)' : '') }), input]),
+        h('div', { 'class': 'ck-cat-head' }, [h('label', { 'for': id, text: cat.name + (cat.locked ? tr(' (siempre activas)', ' (always on)') : '') }), input]),
         h('p', { id: id + '-d', text: cat.desc })
       ]));
     });
-    var save = h('button', { type: 'button', 'class': 'ck-btn', text: 'Guardar mi selección' });
+    var save = h('button', { type: 'button', 'class': 'ck-btn', text: tr('Guardar mi selección', 'Save my choices') });
     save.addEventListener('click', function () { write({ analitica: dlg.querySelector('#ck-analitica').checked, marketing: dlg.querySelector('#ck-marketing').checked }); close(); });
-    var x = h('button', { type: 'button', 'class': 'ck-x', 'aria-label': 'Cerrar sin cambiar', text: '×' });
+    var x = h('button', { type: 'button', 'class': 'ck-x', 'aria-label': tr('Cerrar sin cambiar', 'Close without changes'), text: '×' });
     x.addEventListener('click', function () { dlg.close(); });
     var acts = buttons(null); acts.appendChild(save);
     dlg = h('dialog', { 'class': 'ck-dialog', 'aria-labelledby': 'ck-title' }, [x, title,
-      h('p', { text: 'Elige qué permites. Las necesarias no se pueden desactivar porque sin ellas el sitio no funciona. Tu elección se guarda en este navegador con la fecha, durante 12 meses.' }),
-      list, acts, h('p', { 'class': 'ck-small' }, [h('a', { href: POLICY, text: 'Ver la política de cookies' })])]);
+      h('p', { text: tr('Elige qué permites. Las necesarias no se pueden desactivar porque sin ellas el sitio no funciona. Tu elección se guarda en este navegador con la fecha, durante 12 meses.', 'Choose the cookies you want to allow. Essential cookies are always on. Your choices are saved in this browser for 12 months.') }),
+      list, acts, h('p', { 'class': 'ck-small' }, [h('a', { href: policyUrl(), text: tr('Ver la política de cookies', 'Read the cookie policy') })])]);
     dlg.addEventListener('close', function () { if (!read()) showBanner(); if (lastFocus && lastFocus.focus) lastFocus.focus(); });
     document.body.appendChild(dlg);
   }
-  function showBanner() { if (!banner) buildBanner(); banner.hidden = false; document.documentElement.classList.add('has-cookie-banner'); }
+  var bannerSize = new ResizeObserver(function () {
+    if (banner && !banner.hidden) document.documentElement.style.setProperty('--ck-banner-height', banner.offsetHeight + 'px');
+  });
+  function showBanner() {
+    if (!banner) { buildBanner(); bannerSize.observe(banner); }
+    banner.hidden = false;
+    document.documentElement.classList.add('has-cookie-banner');
+  }
+  document.addEventListener('cafe:language', function () {
+    var wasOpen = dlg && dlg.open;
+    bannerSize.disconnect();
+    if (banner) { banner.remove(); banner = null; }
+    if (dlg) { dlg.remove(); dlg = null; }
+    if (wasOpen) openConfig();
+    else if (!read()) showBanner();
+  });
   function close() {
     if (banner) banner.hidden = true;
     if (dlg && dlg.open) dlg.close();
@@ -111,8 +128,8 @@
     if (!document.querySelector('[data-cookie-prefs]')) {
       var foot = document.querySelector('footer') || document.querySelector('main');
       if (foot) {
-        var p = h('p', { 'class': 'ck-foot' }, [h('button', { type: 'button', 'class': 'ck-link', 'data-cookie-prefs': '', text: 'Preferencias de cookies' })]);
-        if (!document.querySelector('a[href$="cookies.html"]')) { p.appendChild(document.createTextNode(' · ')); p.appendChild(h('a', { href: POLICY, text: 'Política de cookies' })); }
+        var p = h('p', { 'class': 'ck-foot' }, [h('button', { type: 'button', 'class': 'ck-link', 'data-cookie-prefs': '', text: tr('Preferencias de cookies', 'Cookie preferences') })]);
+        if (!document.querySelector('a[href$="cookies.html"]')) { p.appendChild(document.createTextNode(' · ')); p.appendChild(h('a', { href: policyUrl(), text: tr('Política de cookies', 'Cookie policy') })); }
         foot.appendChild(p);
       }
     }
