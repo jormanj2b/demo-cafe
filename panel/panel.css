@@ -125,6 +125,7 @@ body[data-panel] { min-height: 100vh; display: grid; grid-template-columns: 238p
 @media (max-width: 760px) {
   body[data-panel] { display: block; }
   .sidebar { position: static; min-height: 0; padding: 10px 13px; gap: 7px; }
+  .sidebar:empty { min-height: 86px; } /* reserve the JS-built bar (no layout shift) */
   .sidebar .brand .branch { width: 24px; height: 25px; }
   .sidebar nav { display: flex; overflow: auto; gap: 4px; }
   .sidebar nav .eyebrow, .sidebar-foot { display: none; }
