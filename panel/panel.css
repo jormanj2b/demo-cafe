@@ -150,3 +150,15 @@ body[data-panel] { min-height: 100vh; display: grid; grid-template-columns: 238p
   .catalog-filters .field:first-child { grid-column: 1 / -1; }
   .order-detail-actions .button { padding-inline: 6px; font-size: .62rem; }
 }
+
+/* Reserve JS-filled panel areas before panel.js runs (no layout shift). */
+.panel-header:empty { min-height: 66px; }
+.panel-intro:has(h1:empty) { min-height: 91px; }
+#stats:empty { min-height: 104px; }
+#table-grid:empty { min-height: 197px; }
+@media (max-width: 760px) {
+  .panel-header:empty { min-height: 49px; }
+  .panel-intro:has(h1:empty) { min-height: 127px; }
+  #stats:empty { min-height: 161px; }
+  #table-grid:empty { min-height: 403px; }
+}
