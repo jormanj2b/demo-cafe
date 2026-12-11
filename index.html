@@ -18,10 +18,11 @@
   <meta property="og:locale" content="es_US">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preload" as="image" type="image/avif" imagesrcset="img/courtyard-780.avif 780w, img/courtyard-1536.avif 1536w" imagesizes="(max-width: 680px) 100vw, 1260px" fetchpriority="high">
   <link rel="preload" href="fonts/cormorant-garamond.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/plus-jakarta-sans.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="botanical.css">
-  <link rel="stylesheet" href="cafe.css?v=5">
+  <link rel="stylesheet" href="cafe.css?v=6">
   <link rel="stylesheet" href="cookies.css?v=1">
   <script src="locale.js" defer></script>
   <script src="menu.js?v=2" defer></script>
@@ -35,7 +36,7 @@
   <header class="site-header wrap" id="site-header"></header>
   <main>
     <div class="hero-band"><section class="hero" aria-labelledby="hero-title">
-      <img class="hero-image" src="img/courtyard-1536.webp" srcset="img/courtyard-780.webp 780w, img/courtyard-1536.webp 1536w" sizes="(max-width: 680px) 100vw, 1260px" width="1536" height="1024" fetchpriority="high" alt="" data-alt="heroAlt">
+      <picture class="hero-picture"><source type="image/avif" srcset="img/courtyard-780.avif 780w, img/courtyard-1536.avif 1536w" sizes="(max-width: 680px) 100vw, 1260px"><img class="hero-image" src="img/courtyard-1536.webp" srcset="img/courtyard-780.webp 780w, img/courtyard-1536.webp 1536w" sizes="(max-width: 680px) 100vw, 1260px" width="1536" height="1024" fetchpriority="high" alt="" data-alt="heroAlt"></picture>
       <div class="hero-content">
         <span class="hero-detail" aria-hidden="true"></span>
         <h1 id="hero-title" data-copy="heroTitle"></h1>

@@ -179,7 +179,10 @@ body { border-top: 3px solid var(--accent-terracotta); }
 /* Keep the JS-filled copy from shifting the layout on small screens: show main once app.js has localized it (3s fallback). */
 @media (max-width: 1100px) {
   html:not(.cafe-ready) main { visibility: hidden; animation: cafe-show 0s 3s forwards; }
+  html:not(.cafe-ready) main .hero-image { visibility: visible; }
 }
 @keyframes cafe-show { to { visibility: visible; } }
 /* Footer targets reach 24px for touch (WCAG 2.5.8). */
 .footer-grid nav a, .footer-grid nav button { display: inline-block; min-height: 24px; line-height: 24px; }
+
+.hero-picture { display: contents; }
