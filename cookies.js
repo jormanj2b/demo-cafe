@@ -16,7 +16,7 @@
   var OWNER = ds.owner || document.title.split(/[·|]/).pop().trim();
   var categories = () => [
     { id: 'necesarias', name: tr('Necesarias', 'Essential'), desc: tr('Guardan tus preferencias, tu bolsa y tus pedidos de demostración en este navegador.', 'Store your preferences, bag, and demo orders in this browser.'), locked: true },
-    { id: 'analitica', name: tr('Analítica', 'Analytics'), desc: ds.analitica || tr('Medirían visitas de forma agregada. El contador de visitas no usa cookies.', 'These would measure visits in aggregate. The visit counter uses no cookies.') },
+    { id: 'analitica', name: tr('Analítica', 'Analytics'), desc: tr('Google Analytics 4 (mediante Google Tag Manager) mide visitas y Microsoft Clarity registra interacciones enmascaradas y mapas de calor. Solo se activan si lo aceptas y pueden usar cookies opcionales de sesión.', 'Google Analytics 4 (through Google Tag Manager) measures visits and Microsoft Clarity records masked interactions and heatmaps. They only run if you accept them and may set optional session cookies.') },
     { id: 'marketing', name: ds.marketingName || 'Marketing', desc: ds.marketing || tr('Cookies de contenido externo o publicidad. Actualmente no se usan.', 'Third-party content or advertising cookies. These are currently unused.') }
   ];
   var listeners = [], banner = null, dlg = null, lastFocus = null;
