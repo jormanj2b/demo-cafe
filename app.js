@@ -289,4 +289,5 @@
   CafeStore.watch('orders', renderHistory);
   syncMode();
   localize();
+  document.documentElement.classList.add('cafe-ready');
 })();
