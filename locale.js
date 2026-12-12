@@ -71,7 +71,7 @@ const Cafe = (() => {
     privacy: ['Privacidad', 'Privacy'],
     cookiePrefs: ['Preferencias de cookies', 'Cookie preferences'],
     cookiePolicy: ['Política de cookies', 'Cookie policy'],
-    portDemo: ['Negocio ficticio · Demo de JB Studio', 'Fictional café · JB Studio demo'],
+    portDemo: ['Negocio ficticio · Demo de JB Studios', 'Fictional café · JB Studios demo'],
     openWA: ['Abrir pedido en WhatsApp', 'Open order in WhatsApp'],
     orderTitle: ['Tu pedido', 'Your Order'],
     emptyBag: ['Tu bolsa está vacía. Añade algo de la carta para empezar.', 'Your bag is empty. Add something from the menu to get started.'],
